@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isCoupleMember(coupleId) {
+      return isAuthenticated() && exists(/databases/$(database)/documents/couples/$(coupleId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/couples/$(coupleId)).data.members;
+    }
+
+    match /users/{userId} {
+      allow read: if isCoupleMember(resource.data.coupleId) || isUser(userId);
+      allow write: if isUser(userId);
+    }
+
+    match /couples/{coupleId} {
+      allow read, write: if isCoupleMember(coupleId);
+
+      match /checkIns/{document} {
+        allow read, write: if isCoupleMember(coupleId);
+      }
+
+      match /bucketList/{document} {
+        allow read, write: if isCoupleMember(coupleId);
+      }
+
+      match /games/{document} {
+        allow read, write: if isCoupleMember(coupleId);
+      }
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
