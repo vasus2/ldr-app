@@ -97,7 +97,10 @@ service cloud.firestore {
     }
 
     match /couples/{coupleId} {
-      allow read, write: if isCoupleMember(coupleId);
+      allow create: if willBeCoupleMember();
+      allow update: if isCoupleMember(coupleId) || willBeCoupleMember();
+      allow delete: if isCoupleMember(coupleId);
+      allow read: if isCoupleMember(coupleId) || (isAuthenticated() && resource.data.inviteCode != null);
 
       match /checkIns/{document} {
         allow read, write: if isCoupleMember(coupleId);
